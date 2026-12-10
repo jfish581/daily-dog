@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's Silly Dog</title>
+<meta name="theme-color" content="#f6efe4">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐶</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6efe4;
+    --ink: #3b2a20;
+    --muted: #8a7462;
+    --accent: #d9663b;
+    --card: #fffdf9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% 10%, #fbe3cf 0, transparent 40%),
+      radial-gradient(circle at 90% 85%, #f3dcc2 0, transparent 45%),
+      var(--bg);
+    color: var(--ink);
+    font-family: "Nunito", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 18px 40px;
+  }
+  header { text-align: center; max-width: 520px; }
+  .hello {
+    font-size: 15px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin: 0 0 6px;
+  }
+  h1 {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 800;
+    font-size: clamp(30px, 8vw, 44px);
+    line-height: 1.05;
+    margin: 0;
+  }
+  .date { color: var(--muted); margin-top: 8px; font-size: 15px; }
+
+  .polaroid {
+    margin-top: 26px;
+    width: min(100%, 480px);
+    background: var(--card);
+    padding: 14px 14px 22px;
+    border-radius: 6px;
+    box-shadow: 0 2px 4px rgba(59,42,32,.08), 0 18px 40px rgba(59,42,32,.16);
+    transform: rotate(-1.4deg);
+    transition: transform .3s ease;
+  }
+  .polaroid:hover { transform: rotate(0deg); }
+  .frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #efe6d9;
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    opacity: 0;
+    transition: opacity .5s ease;
+  }
+  .frame img.ready { opacity: 1; }
+  .loading {
+    position: absolute;
+    font-size: 54px;
+    animation: wag 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes wag { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+  .caption {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(20px, 5.4vw, 26px);
+    text-align: center;
+    margin: 18px 6px 0;
+    line-height: 1.2;
+  }
+  .sub { text-align: center; color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+  footer {
+    margin-top: 30px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 420px;
+    line-height: 1.5;
+  }
+  .countdown { font-weight: 700; color: var(--ink); }
+  .credit { margin-top: 10px; font-size: 12px; opacity: .8; }
+  .credit a { color: inherit; }
+</style>
+</head>
+<body>
+  <header>
+    <p class="hello">Good morning, Nicolle ☕</p>
+    <h1>Today's Silly Dog</h1>
+    <div class="date" id="date"></div>
+  </header>
+
+  <figure class="polaroid" style="margin-left:0;margin-right:0">
+    <div class="frame">
+      <div class="loading" id="loading" aria-hidden="true">🐕</div>
+      <img id="dog" alt="Today's silly dog">
+    </div>
+    <figcaption>
+      <div class="caption" id="caption">Fetching today's good boy…</div>
+      <div class="sub" id="sub"></div>
+    </figcaption>
+  </figure>
+
+  <footer>
+    A new dog arrives in <span class="countdown" id="countdown">—</span>.<br>
+    Same dog all day, so drink your coffee slowly.
+    <div class="credit" id="credit"></div>
+  </footer>
+
+<script>
+(() => {
+  // ---------- Silly titles (one per day, independent of the photo) ----------
+  const TITLES = [
+    "Chief Snack Inspector",
+    "Professional Couch Tester",
+    "Certified Zoomies Technician",
+    "Has Never Once Been Told No (Allegedly)",
+    "Head of Barking at Nothing",
+    "Employee of the Month, Every Month",
+    "Licensed Sock Thief",
+    "Senior Vice President of Belly Rubs",
+    "Doing Their Best, Honestly",
+    "Thinks the Mailman Is a Spy",
+    "Would Like to Speak to the Manager About Dinner",
+    "Undefeated Tennis Ball Champion",
+    "Currently Ignoring the Word \"Bath\"",
+    "Allergic to Being Ignored",
+    "Running on Vibes and Kibble",
+    "Head of Household Security (Unpaid)",
+    "Nap Enthusiast, Level 9",
+    "Has Opinions About the Vacuum",
+    "Ate Something Weird on the Walk",
+    "Main Character Energy",
+    "Just Heard the Cheese Drawer Open",
+    "Absolutely Did Not Eat the Couch",
+    "Professional Puddle Finder",
+    "Smells Like Adventure (and Also Pond)",
+    "Your Biggest Fan, Always",
+    "Fluent in Treat",
+    "Retired Squirrel Detective",
+    "Ready for the Zoomies at 3 a.m.",
+    "Accepting Compliments Now",
+    "Pretends Not to Hear \"Off the Bed\"",
+    "Supervisor of Kitchen Floor Crumbs",
+    "Elite Head-Tilt Specialist",
+    "Brought You This Stick as a Gift",
+    "Thinks Every Car Ride Is to the Park",
+    "Too Cute to Be Held Accountable",
+    "World's Okayest Fetcher",
+    "Lowkey Plotting to Steal Your Spot",
+    "Here to Remind You You're Doing Great",
+    "Would Die for You, Would Also Die for a Hot Dog",
+    "Today's Official Mood"
+  ];
+
+  // ---------- Date helpers (uses the phone's local date) ----------
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  const dayKey = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const dayNumber = Math.floor(Date.UTC(y, m, d) / 86400000);
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+  // ---------- Seeded randomness so everyone gets the same dog all day ----------
+  function hashString(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const pick = (arr, salt) => arr[hashString(dayKey + "|" + salt) % arr.length];
+
+  // A fixed shuffle, then walk it one step per day: no repeats until every photo has had its turn.
+  function cycleIndex(n, salt) {
+    const rand = mulberry32(hashString("order|" + salt + "|" + n));
+    const order = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    return order[((dayNumber % n) + n) % n];
+  }
+
+  // ---------- Remember today's pick so it never changes mid-day ----------
+  const CACHE_KEY = "silly-dog-" + dayKey;
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch { return null; }
+  }
+  function writeCache(v) {
+    try {
+      Object.keys(localStorage).filter(k => k.startsWith("silly-dog-") && k !== CACHE_KEY)
+        .forEach(k => localStorage.removeItem(k));
+      localStorage.setItem(CACHE_KEY, JSON.stringify(v));
+    } catch {}
+  }
+
+  async function getJSON(url, ms = 8000) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal, cache: "no-cache" });
+      if (!r.ok) throw new Error(r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+
+  // ---------- Sources, in priority order ----------
+  // 1) Your own photos, listed in photos.json
+  async function fromOwnPhotos() {
+    const list = await getJSON("photos.json");
+    if (!Array.isArray(list) || list.length === 0) return null;
+    const item = list[cycleIndex(list.length, "own")];
+    const entry = typeof item === "string" ? { src: item } : item;
+    return { src: entry.src, caption: entry.caption, credit: "" };
+  }
+
+  // 2) random.dog — a big community collection of goofy dog photos
+  async function fromRandomDog() {
+    const files = await getJSON("https://random.dog/doggos");
+    const pics = files.filter(f => /\.(jpe?g|png|gif|webp)$/i.test(f));
+    if (!pics.length) return null;
+    return {
+      src: "https://random.dog/" + pick(pics, "randomdog"),
+      credit: 'Photo from <a href="https://random.dog" target="_blank" rel="noopener">random.dog</a>'
+    };
+  }
+
+  // 3) Dog CEO — backup collection
+  async function fromDogCeo() {
+    const breeds = Object.keys((await getJSON("https://dog.ceo/api/breeds/list/all")).message || {});
+    if (!breeds.length) return null;
+    const breed = pick(breeds, "breed");
+    const imgs = (await getJSON(`https://dog.ceo/api/breed/${breed}/images`)).message || [];
+    if (!imgs.length) return null;
+    return {
+      src: pick(imgs, "dogceo"),
+      credit: 'Photo from the <a href="https://dog.ceo/dog-api/" target="_blank" rel="noopener">Dog CEO API</a>'
+    };
+  }
+
+  // 4) Last resort: a cartoon pup so the page never shows nothing
+  const FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+      <rect width="400" height="400" fill="#efe6d9"/>
+      <ellipse cx="200" cy="330" rx="120" ry="16" fill="#e0d2bf"/>
+      <ellipse cx="200" cy="250" rx="110" ry="80" fill="#c98b5a"/>
+      <circle cx="200" cy="170" r="90" fill="#d9a06f"/>
+      <ellipse cx="118" cy="160" rx="30" ry="62" fill="#9a5f36" transform="rotate(18 118 160)"/>
+      <ellipse cx="282" cy="160" rx="30" ry="62" fill="#9a5f36" transform="rotate(-18 282 160)"/>
+      <path d="M160 160 q10 -8 20 0" stroke="#3b2a20" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M220 160 q10 -8 20 0" stroke="#3b2a20" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="200" cy="200" rx="18" ry="13" fill="#3b2a20"/>
+      <path d="M200 213 v12 M182 228 q18 14 36 0" stroke="#3b2a20" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <text x="300" y="80" font-family="Georgia" font-size="34" fill="#8a7462">z</text>
+      <text x="325" y="55" font-family="Georgia" font-size="26" fill="#8a7462">z</text>
+    </svg>`);
+
+  function tryLoad(src) {
+    return new Promise((resolve, reject) => {
+      const probe = new Image();
+      probe.onload = () => resolve(src);
+      probe.onerror = reject;
+      probe.src = src;
+    });
+  }
+
+  async function chooseDog() {
+    const cached = readCache();
+    if (cached && cached.src) {
+      try { await tryLoad(cached.src); return cached; } catch {}
+    }
+    for (const source of [fromOwnPhotos, fromRandomDog, fromDogCeo]) {
+      try {
+        const result = await source();
+        if (result && result.src) {
+          await tryLoad(result.src);
+          writeCache(result);
+          return result;
+        }
+      } catch (e) { /* try the next source */ }
+    }
+    return { src: FALLBACK_SVG, caption: "The dogs are napping. Try again in a bit!", credit: "", fallback: true };
+  }
+
+  async function render() {
+    const img = document.getElementById("dog");
+    const dog = await chooseDog();
+    img.onload = () => {
+      img.classList.add("ready");
+      document.getElementById("loading").style.display = "none";
+    };
+    img.src = dog.src;
+    document.getElementById("caption").textContent = dog.caption || pick(TITLES, "title");
+    document.getElementById("sub").textContent = dog.fallback ? "" : "Today's dog, hand-delivered by the internet";
+    document.getElementById("credit").innerHTML = dog.credit || "";
+  }
+
+  // ---------- Countdown to midnight ----------
+  function tick() {
+    const n = new Date();
+    const midnight = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+    const mins = Math.max(0, Math.round((midnight - n) / 60000));
+    const h = Math.floor(mins / 60), mm = mins % 60;
+    document.getElementById("countdown").textContent =
+      h > 0 ? `${h} hr ${mm} min` : `${mm} min`;
+    if (n.getDate() !== d) location.reload();
+  }
+  tick();
+  setInterval(tick, 30000);
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -6,28 +6,25 @@ Live at: https://jfish581.github.io/daily-dog/
 
 ## How it picks the dog
 
-The page uses the phone's date, so it shows the same dog all day and a new one after midnight. It tries these sources in order:
+The page uses the phone's date, so it shows the same dog all day and a new one after midnight.
 
-1. **Your own photos**: anything listed in `photos.json`. It works through every photo in a shuffled order before any repeats.
-2. **random.dog**: a big community collection of goofy dog photos and short videos. Videos autoplay muted on a loop, with a button to turn the sound on.
-3. **Dog CEO API**: a backup collection.
-4. **A cartoon pup**: shown only if all of the above are down.
+- **Your photo days:** on random days, 2 to 7 days apart (roughly one day in four or five), it shows one of your photos from the `photos/` folder. Every photo shows once, in a shuffled order, before any repeat, and each pass through uses a new order.
+- **Every other day:** a photo or short video from **random.dog**, a big community collection of goofy dogs. Videos autoplay muted on a loop, with a button to turn the sound on.
+- **Backups:** if random.dog is down it uses the Dog CEO API, and if everything is down it shows a cartoon pup.
 
 Each day also gets a silly title, like "Chief Snack Inspector". The list is near the top of the script in `index.html`.
 
 ## Adding your own photos
 
-1. Put image files in the `photos/` folder (JPG, PNG, GIF or WEBP; under about 1 MB each loads fastest).
-2. List them in `photos.json`:
+Just upload them to the `photos/` folder. There's no list to edit; the page finds them by itself.
 
-```json
-[
-  { "src": "photos/derp-face.jpg", "caption": "Saw a ghost. Unbothered." },
-  { "src": "photos/tongue-out.png" }
-]
-```
+On GitHub (easiest from a computer): open the `photos` folder → **Add file** → **Upload files** → drag them in → **Commit changes**. They're live in a minute or two.
 
-`caption` is optional. Leave it out and the day's silly title is used. Once `photos.json` has at least one photo, only your photos are shown. Leave it as `[]` to use the online collections.
+- **Formats:** JPG, PNG, GIF, WEBP, or MP4 videos. iPhone HEIC photos won't display in most browsers, so export as JPG first. MOV videos play on iPhones but not on all Android phones, so MP4 is safer.
+- **Size:** under about 2 MB per photo loads quickly. Keep videos short.
+- **Captions:** the file name becomes the caption. `saw-a-ghost_unbothered.jpg` shows as "Saw a ghost unbothered". Camera names like `IMG_1234.jpg` get a random silly title instead.
+
+The schedule settings (`OWN_START_DAY`, `OWN_MIN_GAP`, `OWN_MAX_GAP`) are in `index.html` if you ever want your photos to show up more or less often.
 
 ## Hosting
 

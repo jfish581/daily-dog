@@ -222,15 +222,34 @@
   }
   const pick = (arr, salt) => arr[hashString(dayKey + "|" + salt) % arr.length];
 
-  // A fixed shuffle, then walk it one step per day: no repeats until every photo has had its turn.
-  function cycleIndex(n, salt) {
-    const rand = mulberry32(hashString("order|" + salt + "|" + n));
+  // ---------- When your own photos appear ----------
+  // Your photos land on random days, 2 to 7 days apart (about one day in four or five).
+  const OWN_START_DAY = Math.floor(Date.UTC(2026, 11, 10) / 86400000); // Dec 10, 2026
+  const OWN_MIN_GAP = 2, OWN_MAX_GAP = 7;
+
+  // Returns which of "your photo days" today is (0, 1, 2, ...), or -1 if today isn't one.
+  function ownPhotoSlot() {
+    if (dayNumber < OWN_START_DAY) return -1;
+    const rand = mulberry32(hashString("own-days"));
+    let day = OWN_START_DAY + Math.floor(rand() * OWN_MAX_GAP);
+    let slot = 0;
+    while (day < dayNumber) {
+      day += OWN_MIN_GAP + Math.floor(rand() * (OWN_MAX_GAP - OWN_MIN_GAP + 1));
+      slot++;
+    }
+    return day === dayNumber ? slot : -1;
+  }
+
+  // Each pass through your photos uses a fresh shuffle, and every photo shows once per pass.
+  function cyclePick(n, slot) {
+    const round = Math.floor(slot / n);
+    const rand = mulberry32(hashString("own-order|" + round + "|" + n));
     const order = [...Array(n).keys()];
     for (let i = n - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
-    return order[((dayNumber % n) + n) % n];
+    return order[slot % n];
   }
 
   // ---------- Remember today's pick so it never changes mid-day ----------
@@ -257,13 +276,37 @@
   }
 
   // ---------- Sources, in priority order ----------
-  // 1) Your own photos, listed in photos.json
+  // 1) Your own photos: whatever is in the photos/ folder, found automatically
+  const MEDIA_RE = /\.(jpe?g|png|gif|webp|mp4|webm|mov)$/i;
+
+  // Turn a file name like "saw-a-ghost_unbothered.jpg" into "saw a ghost unbothered".
+  // Camera-style names (IMG_1234, PXL_..., 20261210_...) get a silly title instead.
+  function captionFromName(name) {
+    const base = name.replace(/\.[^.]+$/, "");
+    if (/^(img|pxl|dsc|dcim|mvimg|vid|photo|image|screenshot|signal|received|fb_img)\b|^img|^pxl|^\d|^[0-9a-f-]{16,}$/i.test(base)) return null;
+    const words = base.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+    return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
+  }
+
+  async function listOwnPhotos() {
+    // Reads the folder through GitHub (no list to keep up to date). Falls back to photos.json.
+    try {
+      const items = await getJSON("https://api.github.com/repos/jfish581/daily-dog/contents/photos");
+      const files = items.filter(f => f.type === "file" && MEDIA_RE.test(f.name)).map(f => f.name);
+      return files.sort().map(name => ({ src: "photos/" + encodeURIComponent(name), caption: captionFromName(name) }));
+    } catch (e) {
+      const list = await getJSON("photos.json").catch(() => []);
+      return (Array.isArray(list) ? list : []).map(it => typeof it === "string" ? { src: it } : it);
+    }
+  }
+
   async function fromOwnPhotos() {
-    const list = await getJSON("photos.json");
-    if (!Array.isArray(list) || list.length === 0) return null;
-    const item = list[cycleIndex(list.length, "own")];
-    const entry = typeof item === "string" ? { src: item } : item;
-    return { src: entry.src, caption: entry.caption, credit: "" };
+    const slot = ownPhotoSlot();
+    if (slot < 0) return null;
+    const list = await listOwnPhotos();
+    if (!list.length) return null;
+    const entry = list[cyclePick(list.length, slot)];
+    return { src: entry.src, caption: entry.caption, own: true, credit: "" };
   }
 
   // 2) random.dog — a big community collection of goofy dog photos
@@ -372,6 +415,7 @@
     }
     document.getElementById("caption").textContent = dog.caption || pick(TITLES, "title");
     document.getElementById("sub").textContent = dog.fallback ? "" :
+      dog.own ? "A special one from home 🐾" :
       isVideo(dog.src) ? "Today's dog, now in motion" : "Today's dog, hand-delivered by the internet";
     document.getElementById("credit").innerHTML = dog.credit || "";
   }

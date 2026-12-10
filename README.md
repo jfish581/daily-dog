@@ -9,7 +9,7 @@ Live at: https://jfish581.github.io/daily-dog/
 The page uses the phone's date, so it shows the same dog all day and a new one after midnight. It tries these sources in order:
 
 1. **Your own photos**: anything listed in `photos.json`. It works through every photo in a shuffled order before any repeats.
-2. **random.dog**: a big community collection of goofy dog photos.
+2. **random.dog**: a big community collection of goofy dog photos and short videos. Videos autoplay muted on a loop, with a button to turn the sound on.
 3. **Dog CEO API**: a backup collection.
 4. **A cartoon pup**: shown only if all of the above are down.
 

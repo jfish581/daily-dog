@@ -71,7 +71,7 @@
     align-items: center;
     justify-content: center;
   }
-  .frame img {
+  .frame img, .frame video {
     width: 100%;
     height: 100%;
     object-fit: contain;
@@ -79,7 +79,20 @@
     opacity: 0;
     transition: opacity .5s ease;
   }
-  .frame img.ready { opacity: 1; }
+  .frame img.ready, .frame video.ready { opacity: 1; }
+  .frame [hidden] { display: none; }
+  .sound {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font: 700 14px "Nunito", system-ui, sans-serif;
+    color: #fff;
+    background: rgba(59, 42, 32, .78);
+    cursor: pointer;
+  }
   .loading {
     position: absolute;
     font-size: 54px;
@@ -120,6 +133,8 @@
     <div class="frame">
       <div class="loading" id="loading" aria-hidden="true">🐕</div>
       <img id="dog" alt="Today's silly dog">
+      <video id="dogvid" muted loop playsinline autoplay preload="auto" hidden></video>
+      <button class="sound" id="sound" type="button" hidden>🔇 Tap for sound</button>
     </div>
     <figcaption>
       <div class="caption" id="caption">Fetching today's good boy…</div>
@@ -254,7 +269,7 @@
   // 2) random.dog — a big community collection of goofy dog photos
   async function fromRandomDog() {
     const files = await getJSON("https://random.dog/doggos");
-    const pics = files.filter(f => /\.(jpe?g|png|gif|webp)$/i.test(f));
+    const pics = files.filter(f => /\.(jpe?g|png|gif|webp|mp4|webm)$/i.test(f));
     if (!pics.length) return null;
     return {
       src: "https://random.dog/" + pick(pics, "randomdog"),
@@ -292,12 +307,25 @@
       <text x="325" y="55" font-family="Georgia" font-size="26" fill="#8a7462">z</text>
     </svg>`);
 
+  const isVideo = src => /\.(mp4|webm|mov)(\?|$)/i.test(src);
+
   function tryLoad(src) {
     return new Promise((resolve, reject) => {
-      const probe = new Image();
-      probe.onload = () => resolve(src);
-      probe.onerror = reject;
-      probe.src = src;
+      const timer = setTimeout(() => reject(new Error("timeout")), 12000);
+      const done = ok => { clearTimeout(timer); ok ? resolve(src) : reject(new Error("load failed")); };
+      if (isVideo(src)) {
+        const probe = document.createElement("video");
+        probe.muted = true;
+        probe.preload = "metadata";
+        probe.onloadedmetadata = () => done(true);
+        probe.onerror = () => done(false);
+        probe.src = src;
+      } else {
+        const probe = new Image();
+        probe.onload = () => done(true);
+        probe.onerror = () => done(false);
+        probe.src = src;
+      }
     });
   }
 
@@ -321,14 +349,30 @@
 
   async function render() {
     const img = document.getElementById("dog");
+    const vid = document.getElementById("dogvid");
+    const soundBtn = document.getElementById("sound");
     const dog = await chooseDog();
-    img.onload = () => {
-      img.classList.add("ready");
-      document.getElementById("loading").style.display = "none";
-    };
-    img.src = dog.src;
+    const shown = () => document.getElementById("loading").style.display = "none";
+
+    if (isVideo(dog.src)) {
+      img.hidden = true;
+      vid.hidden = false;
+      vid.onloadeddata = () => { vid.classList.add("ready"); shown(); };
+      vid.src = dog.src;
+      vid.play().catch(() => {});
+      soundBtn.hidden = false;
+      soundBtn.onclick = () => {
+        vid.muted = !vid.muted;
+        soundBtn.textContent = vid.muted ? "🔇 Tap for sound" : "🔊 Sound on";
+        vid.play().catch(() => {});
+      };
+    } else {
+      img.onload = () => { img.classList.add("ready"); shown(); };
+      img.src = dog.src;
+    }
     document.getElementById("caption").textContent = dog.caption || pick(TITLES, "title");
-    document.getElementById("sub").textContent = dog.fallback ? "" : "Today's dog, hand-delivered by the internet";
+    document.getElementById("sub").textContent = dog.fallback ? "" :
+      isVideo(dog.src) ? "Today's dog, now in motion" : "Today's dog, hand-delivered by the internet";
     document.getElementById("credit").innerHTML = dog.credit || "";
   }
 

@@ -8,7 +8,7 @@ Live at: https://jfish581.github.io/daily-dog/
 
 The page uses the phone's date, so it shows the same dog all day and a new one after midnight.
 
-- **Your photo days:** on random days, 2 to 7 days apart (roughly one day in four or five), it shows one of your photos from the `photos/` folder. Every photo shows once, in a shuffled order, before any repeat, and each pass through uses a new order.
+- **Your photo days:** starting Christmas Day 2026 (which is always one of yours), on random days 2 to 7 days apart (roughly one day in four or five), it shows one of your photos from the `photos/` folder. Every photo shows once, in a shuffled order, before any repeat, and each pass through uses a new order.
 - **Every other day:** a photo or short video from **random.dog**, a big community collection of goofy dogs. Videos autoplay muted on a loop, with a button to turn the sound on.
 - **Backups:** if random.dog is down it uses the Dog CEO API, and if everything is down it shows a cartoon pup.
 

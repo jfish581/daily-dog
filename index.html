@@ -224,14 +224,15 @@
 
   // ---------- When your own photos appear ----------
   // Your photos land on random days, 2 to 7 days apart (about one day in four or five).
-  const OWN_START_DAY = Math.floor(Date.UTC(2026, 11, 10) / 86400000); // Dec 10, 2026
+  // The schedule starts on Christmas Day 2026, and that first day is always one of your photos.
+  const OWN_START_DAY = Math.floor(Date.UTC(2026, 11, 25) / 86400000); // Dec 25, 2026
   const OWN_MIN_GAP = 2, OWN_MAX_GAP = 7;
 
   // Returns which of "your photo days" today is (0, 1, 2, ...), or -1 if today isn't one.
   function ownPhotoSlot() {
     if (dayNumber < OWN_START_DAY) return -1;
     const rand = mulberry32(hashString("own-days"));
-    let day = OWN_START_DAY + Math.floor(rand() * OWN_MAX_GAP);
+    let day = OWN_START_DAY;
     let slot = 0;
     while (day < dayNumber) {
       day += OWN_MIN_GAP + Math.floor(rand() * (OWN_MAX_GAP - OWN_MIN_GAP + 1));
